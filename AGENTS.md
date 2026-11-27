@@ -163,6 +163,20 @@ Checklist mínimo de regressão após qualquer mudança:
 - [ ] Exportação CSV
 - [ ] Busca de CEP (sucesso, CEP inválido e falha da BrasilAPI)
 
+## Commits
+
+- **Toda alteração importante deve ser commitada** ao final da tarefa, sem esperar o
+  usuário pedir. Alteração importante inclui código, schema, rotas, regras de negócio,
+  configuração, documentação e skills.
+- Agrupar em commits pequenos e lógicos, um assunto por commit, no formato
+  **Conventional Commits** (skill `git-commit`).
+- Antes de commitar: revisar `git status`, garantir que não há segredos, banco local
+  (`data.sqlite*`), logs ou arquivos temporários no stage.
+- Não commitar mudanças triviais ou puramente temporárias, e respeitar quando o
+  usuário pedir explicitamente para não commitar.
+- Não fazer `push` sem pedido explícito do usuário.
+- Mudanças não triviais devem passar pelo OpenSpec e pela validação manual antes do commit.
+
 ## O que evitar
 
 - Não trocar a stack, adicionar framework, ORM ou processo de build sem decisão registrada.
