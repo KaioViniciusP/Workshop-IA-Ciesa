@@ -1,0 +1,105 @@
+schema: spec-driven
+
+context: |
+  # Projeto: Ingressa
+
+  Plataforma de eventos e inscrições inspirada no Sympla, para divulgação e gestão
+  de eventos presenciais, oficinas acadêmicas e comunitárias. Interface em português
+  do Brasil, usada por organizadores e participantes.
+
+  ## Idioma
+  Language: português do Brasil
+  All artifacts must be written in português do Brasil.
+  Keep OpenSpec structural headings and SHALL/MUST keywords in English.
+
+  ## Stack
+  - Runtime: Node.js >= 22.5 (ESM, "type": "module"). Sem dependências externas de runtime.
+  - HTTP: módulo nativo node:http; servidor em server.js com roteamento manual e SPA fallback.
+  - Banco: SQLite nativo via node:sqlite (DatabaseSync), arquivo data.sqlite, WAL e foreign_keys ON.
+    Schema criado e seeds aplicados em src/data/database.js. Não há ORM (sem Prisma/TypeORM).
+  - Frontend: SPA em JavaScript e CSS puros em public/ (roteador próprio, views em public/js/views/).
+  - Testes: não há suíte automatizada configurada; validação é manual conforme README.
+  - Sem build/bundler, sem TypeScript, sem npm install.
+
+  ## Arquitetura (camadas)
+  - src/data/            persistência SQLite, schema, seed e repositórios por entidade
+                         (users, sessions, events, registrations).
+  - src/services/        regras de negócio (auth, event, registration, cep, crypto, http-error).
+  - src/http/            rotas da API, leitura de request e serialização de response.
+  - public/              shell da SPA, estilos, api-client, estado, UI e views.
+  - db.js                shim de compatibilidade para imports antigos.
+  Manter a separação dados / regras / interface em qualquer mudança.
+
+  ## Domínio e regras de negócio
+  - Entidades: users, sessions, events, ticket_types, registrations.
+  - Preços armazenados em centavos (price_cents, total_price) para evitar arredondamento.
+  - Inscrições gravadas em transação com controle atômico de vagas (ticket_types.sold).
+  - Evento esgotado: status muda para "esgotado" quando as vagas acabam e volta para
+    "published" quando uma inscrição é cancelada.
+  - Regras de edição: somente o organizador edita; lote com vendas não pode ficar abaixo
+    do vendido; lote com inscrições (inclusive canceladas) não pode ser removido;
+    máximo de 10 lotes por evento.
+  - Mensagens de erro fazem parte do contrato e devem ser preservadas, por exemplo:
+    "A data de início deve ser futura.", "A capacidade de cada lote deve ser maior que zero.",
+    "este email ja esta inscrito".
+  - Status de evento e de inscrição são strings: published/esgotado/cancelled e
+    confirmed/cancelled.
+
+  ## Autenticação e segurança
+  - Sessão por cookie "session" HttpOnly, SameSite=Lax, Max-Age de 30 dias; token aleatório
+    persistido na tabela sessions.
+  - Senhas com scrypt e salt aleatório (src/services/crypto.js); comparação com timingSafeEqual.
+  - Códigos de inscrição únicos gerados com crypto.randomBytes (formato IGR-XXXX-XXXX).
+  - Manter as decisões de autenticação existentes; não introduzir dependência de auth externa
+    sem justificativa explícita na proposta.
+
+  ## Integrações externas
+  - BrasilAPI para preenchimento de endereço por CEP (src/services/cep-service.js).
+    Falhas e CEP inválido devem gerar aviso amigável, sem apagar campos já preenchidos.
+  - Imagens de eventos carregadas de URLs externas (Unsplash) no frontend.
+
+  ## Privacidade e LGPD
+  - O sistema trata dados pessoais (nome, e-mail, hash de senha, token de sessão e histórico
+    de inscrições) e opera no Brasil; mudanças devem considerar LGPD.
+  - Toda proposta que altere coleta, uso, retenção, exposição ou compartilhamento de dados
+    pessoais SHALL explicitar impacto de privacidade e necessidade de atualização de política.
+  - Não registrar dados pessoais em logs.
+
+  ## Convenções
+  - Nomes de arquivos, variáveis e funções em inglês; textos de interface e mensagens em pt-BR.
+  - Manter o estilo existente: funções exportadas nomeadas, async/await, sem classes onde o
+    código atual usa funções.
+  - Não quebrar funcionalidades existentes nem o contrato dos endpoints documentados no README.
+  - Preservar a ausência de dependências externas, salvo decisão justificada na proposta.
+
+  ## Endpoints principais
+  /api/auth/register, /api/auth/login, /api/auth/logout, /api/auth/me, /api/cep,
+  /api/events (GET/POST), /api/events/:id (GET/PUT), /api/events/:id/status,
+  /api/events/:id/registrations, /api/events/:id/registrations.csv,
+  /api/registrations (GET/POST), /api/registrations/:id/cancel, /api/registrations/:id/checkin.
+
+# Per-artifact rules (optional)
+rules:
+  proposal:
+    - Estado claro de escopo e de fora de escopo.
+    - Descrever impacto em dados pessoais/LGPD quando houver.
+    - Mencionar os endpoints e arquivos afetados.
+  specs:
+    - Usar SHALL/MUST em inglês nos requisitos; texto explicativo em pt-BR.
+    - Cada cenário deve ser verificável manualmente ou por teste.
+  design:
+    - Justificar decisões que afetem a stack ou adicionem dependências.
+    - Descrever migração de schema SQLite quando houver.
+  tasks:
+    - Quebrar em tarefas pequenas e verificáveis.
+    - Incluir etapa de teste manual e de regressão das funcionalidades existentes.
+
+# Per-operation guidance (optional)
+operations:
+  apply:
+    guidance:
+      - Rodar o servidor com "npm start" e validar os fluxos tocados antes de concluir.
+      - Verificar regressão dos fluxos de evento, inscrição, check-in, cancelamento e CSV.
+  archive:
+    guidance:
+      - Resumir o resultado da mudança e atualizar as specs principais antes de arquivar.
