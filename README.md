@@ -50,6 +50,12 @@ Também é possível criar uma conta nova pela tela **Criar conta**.
 - Lotes com inscrições (inclusive canceladas) não podem ser removidos.
 - É possível adicionar novos lotes até o limite de 10.
 
+### Regras de negócio
+- **Data inválida:** não é possível cadastrar um evento que começa no passado (por exemplo, `01/01/2022`); o aviso exibido é `A data de início deve ser futura.`
+- **Capacidade inválida:** cada lote precisa ter capacidade maior que zero; o aviso exibido é `A capacidade de cada lote deve ser maior que zero.`
+- **E-mail duplicado:** ao tentar criar uma conta com um e-mail já cadastrado, o bloqueio usa a mensagem exata `este email ja esta inscrito`.
+- **Evento esgotado:** quando todas as vagas são vendidas, o status muda automaticamente para `esgotado`, o evento continua visível na listagem e o botão de inscrição fica desabilitado. Se uma inscrição for cancelada e vagas voltarem, o status retorna para `published`.
+
 ## Estrutura
 
 O código está separado em camadas:
@@ -134,7 +140,13 @@ O código está separado em camadas:
    - Endereço, cidade e estado são preenchidos; complete o número manualmente.
    - Teste `123`: aparece aviso de CEP inválido. Com a BrasilAPI indisponível, aparece aviso de falha sem apagar os campos já preenchidos.
 
-5. **Regressão**
+5. **Regras de negócio**
+   - No formulário de criação, coloque uma data passada (por exemplo, `01/01/2022`): o salvamento é bloqueado com o aviso `A data de início deve ser futura.`
+   - Coloque `0` na quantidade de um lote: o salvamento é bloqueado com `A capacidade de cada lote deve ser maior que zero.`
+   - Tente se cadastrar com `ana@exemplo.com`: aparece `este email ja esta inscrito`.
+   - Crie um evento com um lote de 1 vaga e faça uma inscrição: a página do evento passa a mostrar `Esgotado`, o status vira `esgotado` na API e o botão de inscrição aparece desabilitado para outros usuários. Cancelar a inscrição libera a vaga e o evento volta a aceitar inscrições.
+
+6. **Regressão**
    - Repita busca/filtros da home, criação de evento, inscrição, cancelamento pelo participante, check-in/desfazer, cancelar/reativar evento, exportação CSV, login/cadastro/logout.
 
 ## Observações

@@ -8,7 +8,7 @@ export function listEvents({ mine = false, userId = null, q = '', category = '',
     where.push('e.organizer_id = ?');
     params.push(userId);
   } else {
-    where.push("e.status = 'published'");
+    where.push("e.status IN ('published', 'esgotado')");
   }
 
   if (q) {

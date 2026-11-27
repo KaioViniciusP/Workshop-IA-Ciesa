@@ -1,6 +1,7 @@
 import { HttpError } from './http-error.js';
 import { withTransaction } from '../data/database.js';
 import { generateCode } from './crypto.js';
+import { refreshAvailabilityStatus } from './event-service.js';
 import * as eventsRepo from '../data/events-repository.js';
 import * as regsRepo from '../data/registrations-repository.js';
 
@@ -64,6 +65,7 @@ export function createRegistration(user, body) {
     const id = regsRepo.insertRegistration({
       eventId, userId: user.id, ticketTypeId: tier.id, quantity, totalPrice: total, code,
     });
+    refreshAvailabilityStatus(eventId);
     return {
       id, eventId, ticketTypeId: tier.id, ticketName: tier.name,
       quantity, totalPrice: total, code, status: 'confirmed',
@@ -82,6 +84,7 @@ export function cancelRegistration(user, regId) {
   return withTransaction(() => {
     regsRepo.cancelRegistration(regId);
     regsRepo.releaseTickets(reg.ticket_type_id, reg.quantity);
+    refreshAvailabilityStatus(reg.event_id);
     return { ok: true };
   });
 }

@@ -37,7 +37,7 @@ export async function viewMyEvents(token) {
                    <strong>${esc(ev.title)}</strong>
                    <span>${esc(fmtDateShort(ev.startsAt))} · ${esc(ev.city)}</span>
                    <div style="display:flex;gap:8px;margin-top:6px;flex-wrap:wrap">
-                     ${ev.status === 'cancelled' ? '<span class="badge badge-red">Cancelado</span>' : '<span class="badge badge-green">Publicado</span>'}
+                     ${ev.status === 'cancelled' ? '<span class="badge badge-red">Cancelado</span>' : ev.status === 'esgotado' ? '<span class="badge badge-amber">Esgotado</span>' : '<span class="badge badge-green">Publicado</span>'}
                      <span class="badge badge-purple">${ev.sold} / ${ev.capacity} vendidos</span>
                    </div>
                  </div>

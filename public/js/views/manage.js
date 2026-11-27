@@ -70,7 +70,7 @@ export async function viewManage(id, token) {
           <h1 style="font-size:1.6rem;font-weight:800">${esc(event.title)}</h1>
           <p class="muted">${esc(fmtDateShort(event.startsAt))} · ${esc(event.venue)} · ${esc(event.city)}</p>
           <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
-            ${event.status === 'cancelled' ? '<span class="badge badge-red">Evento cancelado</span>' : '<span class="badge badge-green">Publicado</span>'}
+            ${event.status === 'cancelled' ? '<span class="badge badge-red">Evento cancelado</span>' : event.status === 'esgotado' ? '<span class="badge badge-amber">Esgotado</span>' : '<span class="badge badge-green">Publicado</span>'}
             <span class="badge badge-purple">${esc(event.category)}</span>
           </div>
         </div>

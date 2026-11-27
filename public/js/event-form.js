@@ -195,8 +195,12 @@ export function bindEventForm(form, { event = null, onDone } = {}) {
 
     if (!payload.title || payload.title.length < 3) return fail('Informe um título com pelo menos 3 caracteres.');
     if (!payload.startsAt) return fail('Informe a data e hora de início.');
+    if (!event && new Date(payload.startsAt).getTime() <= Date.now()) {
+      return fail('A data de início deve ser futura.');
+    }
     if (!payload.venue || !payload.city) return fail('Informe o local e a cidade do evento.');
-    if (tiers.some((t) => !t.name || t.quantity < 1)) return fail('Preencha nome e quantidade de todos os lotes.');
+    if (tiers.some((t) => !t.name)) return fail('Informe o nome de todos os lotes.');
+    if (tiers.some((t) => t.quantity < 1)) return fail('A capacidade de cada lote deve ser maior que zero.');
     if (tiers.some((t) => t.quantity < t.sold)) {
       return fail('A quantidade de um lote não pode ficar abaixo dos ingressos já vendidos.');
     }

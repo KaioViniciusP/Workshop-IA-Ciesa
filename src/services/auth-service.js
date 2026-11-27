@@ -36,7 +36,7 @@ export function registerUser(body) {
   if (name.length < 2) throw new HttpError(400, 'Informe seu nome completo.');
   if (!isValidEmail(email)) throw new HttpError(400, 'Informe um e-mail válido.');
   if (password.length < 6) throw new HttpError(400, 'A senha precisa de ao menos 6 caracteres.');
-  if (emailExists(email)) throw new HttpError(409, 'Já existe uma conta com este e-mail.');
+  if (emailExists(email)) throw new HttpError(409, 'este email ja esta inscrito');
 
   const userId = insertUser({ name, email, passwordHash: hashPassword(password) });
   const user = publicUser(findUserById(userId));

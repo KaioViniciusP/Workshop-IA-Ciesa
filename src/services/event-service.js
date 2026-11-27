@@ -19,8 +19,11 @@ function validateTicketTypes(raw, { allowIds = false } = {}) {
     if (!Number.isInteger(priceCents) || priceCents < 0) {
       throw new HttpError(400, `Preço inválido no ingresso "${name}".`);
     }
-    if (!Number.isInteger(quantity) || quantity < 1 || quantity > 100000) {
-      throw new HttpError(400, `Quantidade inválida no ingresso "${name}".`);
+    if (!Number.isInteger(quantity) || quantity < 1) {
+      throw new HttpError(400, `A capacidade do lote "${name}" deve ser maior que zero.`);
+    }
+    if (quantity > 100000) {
+      throw new HttpError(400, `A capacidade do lote "${name}" é muito grande.`);
     }
 
     const result = { name, priceCents, quantity };
@@ -95,8 +98,20 @@ export function listEvents(params) {
   return eventsRepo.listEvents(params);
 }
 
+// Mantém o status público alinhado com a disponibilidade real dos lotes.
+export function refreshAvailabilityStatus(eventId) {
+  const event = eventsRepo.getEventById(eventId);
+  if (!event || event.status === 'cancelled') return;
+  const hasAvailability = eventsRepo.getTicketTypes(eventId).some((tier) => tier.remaining > 0);
+  const status = hasAvailability ? 'published' : 'esgotado';
+  if (event.status !== status) eventsRepo.setEventStatus(eventId, status);
+}
+
 export function createEvent(user, body) {
   const input = normalizeInput(body);
+  if (new Date(input.event.startsAt).getTime() <= Date.now()) {
+    throw new HttpError(400, 'A data de início deve ser futura.');
+  }
   return withTransaction(() => {
     const eventId = eventsRepo.insertEvent({ organizerId: user.id, ...input.event });
     input.tiers.forEach((tier, index) => {
@@ -152,6 +167,7 @@ export function updateEvent(user, eventId, body) {
       eventsRepo.deleteTicketType(stored.id);
     }
 
+    refreshAvailabilityStatus(eventId);
     return getEventDetail(eventId, user.id);
   });
 }
@@ -162,7 +178,7 @@ export function setEventStatus(user, eventId, status) {
   if (current.organizer_id !== user.id) {
     throw new HttpError(403, 'Apenas o organizador pode alterar o evento.');
   }
-  if (!['published', 'cancelled'].includes(status)) {
+  if (!['published', 'cancelled', 'esgotado'].includes(status)) {
     throw new HttpError(400, 'Status inválido.');
   }
   eventsRepo.setEventStatus(eventId, status);

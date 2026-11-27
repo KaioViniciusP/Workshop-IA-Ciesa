@@ -14,7 +14,7 @@ export async function viewEvent(id, token) {
 
   const past = isPast(event.startsAt);
   const cancelled = event.status === 'cancelled';
-  const allSoldOut = event.ticketTypes.every((t) => t.remaining <= 0);
+  const soldOut = event.status === 'esgotado' || event.ticketTypes.every((t) => t.remaining <= 0);
   const defaultTier = event.ticketTypes.find((t) => t.remaining > 0) || event.ticketTypes[0];
 
   app.innerHTML = `
@@ -30,6 +30,7 @@ export async function viewEvent(id, token) {
       </div>
 
       ${cancelled ? `<div class="form-error" style="margin-top:18px;font-size:0.92rem">Este evento foi cancelado pelo organizador.</div>` : ''}
+      ${!cancelled && soldOut ? `<div class="form-error" style="margin-top:18px;font-size:0.92rem">Este evento está esgotado e não aceita inscrições.</div>` : ''}
 
       <div class="event-layout">
         <div class="event-main">
@@ -70,13 +71,13 @@ export async function viewEvent(id, token) {
 
           <div id="tier-list">
             ${event.ticketTypes.map((tier) => `
-              <label class="tier ${tier.id === defaultTier?.id ? 'selected' : ''} ${tier.remaining <= 0 ? 'disabled' : ''}" data-tier="${tier.id}">
-                <input type="radio" name="tier" value="${tier.id}" ${tier.id === defaultTier?.id ? 'checked' : ''} ${tier.remaining <= 0 ? 'disabled' : ''} />
+              <label class="tier ${tier.id === defaultTier?.id ? 'selected' : ''} ${soldOut || tier.remaining <= 0 ? 'disabled' : ''}" data-tier="${tier.id}">
+                <input type="radio" name="tier" value="${tier.id}" ${tier.id === defaultTier?.id ? 'checked' : ''} ${soldOut || tier.remaining <= 0 ? 'disabled' : ''} />
                 <span class="tier-radio"></span>
                 <span class="tier-info">
                   <span class="tier-name">${esc(tier.name)}</span>
-                  <span class="tier-avail ${tier.remaining > 0 && tier.remaining <= 20 ? 'low' : ''}">
-                    ${tier.remaining <= 0 ? 'Esgotado' : `${tier.remaining} disponíveis`}
+                  <span class="tier-avail ${!soldOut && tier.remaining > 0 && tier.remaining <= 20 ? 'low' : ''}">
+                    ${soldOut || tier.remaining <= 0 ? 'Esgotado' : `${tier.remaining} disponíveis`}
                   </span>
                 </span>
                 <span class="tier-price ${tier.priceCents === 0 ? 'free' : ''}">${fmtPrice(tier.priceCents)}</span>
@@ -162,8 +163,8 @@ export async function viewEvent(id, token) {
       registerArea.innerHTML = `<button class="btn btn-ghost btn-block" disabled>Evento encerrado</button>`;
       return;
     }
-    if (allSoldOut) {
-      registerArea.innerHTML = `<button class="btn btn-ghost btn-block" disabled>Ingressos esgotados</button>`;
+    if (soldOut) {
+      registerArea.innerHTML = `<button class="btn btn-ghost btn-block" disabled>Inscrições encerradas — evento esgotado</button>`;
       return;
     }
     if (!state.user) {
