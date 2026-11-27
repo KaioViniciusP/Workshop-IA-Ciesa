@@ -1,0 +1,14 @@
+{
+  "name": "ingressa",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Plataforma de eventos e inscrições inspirada no Sympla",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "engines": {
+    "node": ">=22.5.0"
+  }
+}
